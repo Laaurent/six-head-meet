@@ -20,7 +20,7 @@ export interface SpawnSuccess {
 
 export interface SpawnFailure {
   status: "timeout" | "spawn_error" | "parse_error" | "depth_exceeded";
-  errorCode: string;
+  errorCode: "SPAWN_ERROR" | "SPAWN_TIMEOUT" | "SPAWN_PARSE_ERROR";
   errorMessage: string;
   durationMs: number;
 }

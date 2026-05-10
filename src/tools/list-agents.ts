@@ -1,22 +1,15 @@
 import { listAgents } from "../agent-loader.js";
-
-export type ToolResult = {
-  content: Array<{ type: "text"; text: string }>;
-  isError: boolean;
-};
+import { ToolError } from "../errors.js";
+import { errorResult, successResult, type ToolResult } from "./result.js";
 
 export async function handleListAgents(): Promise<ToolResult> {
   try {
     const agents = listAgents();
-    return {
-      content: [{ type: "text", text: JSON.stringify(agents) }],
-      isError: false,
-    };
+    return successResult(JSON.stringify(agents));
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    return {
-      content: [{ type: "text", text: msg }],
-      isError: true,
-    };
+    if (err instanceof ToolError) {
+      return errorResult(err.code, err.message);
+    }
+    throw err;
   }
 }

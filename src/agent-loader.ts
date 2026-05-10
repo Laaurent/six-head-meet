@@ -3,6 +3,7 @@ import path from "node:path";
 import matter from "gray-matter";
 import type { AgentMeta, LoadedAgent } from "./types.js";
 import { validateAgentName } from "./guards.js";
+import { ToolError } from "./errors.js";
 
 function getAgentsDir(): string {
   return (
@@ -24,12 +25,16 @@ export function loadAgent(name: string): LoadedAgent {
   const filePath = path.join(agentsDir, `${name}.md`);
 
   if (!fs.existsSync(agentsDir)) {
-    throw new Error(`AGENT_NOT_FOUND: dossier AGENTS_DIR absent: ${agentsDir}`);
+    throw new ToolError(
+      "AGENT_NOT_FOUND",
+      `dossier AGENTS_DIR absent: ${agentsDir}`
+    );
   }
 
   if (!fs.existsSync(filePath)) {
-    throw new Error(
-      `AGENT_NOT_FOUND: aucun fichier '${name}.md' dans ${agentsDir}`
+    throw new ToolError(
+      "AGENT_NOT_FOUND",
+      `aucun fichier '${name}.md' dans ${agentsDir}`
     );
   }
 
@@ -39,8 +44,9 @@ export function loadAgent(name: string): LoadedAgent {
   try {
     parsed = matter(raw);
   } catch {
-    throw new Error(
-      `AGENT_PARSE_ERROR: frontmatter YAML malformé dans ${name}.md`
+    throw new ToolError(
+      "AGENT_PARSE_ERROR",
+      `frontmatter YAML malformé dans ${name}.md`
     );
   }
 
@@ -49,11 +55,7 @@ export function loadAgent(name: string): LoadedAgent {
   const meta: AgentMeta = {
     name,
     description:
-      typeof frontmatter.description === "string"
-        ? frontmatter.description
-        : typeof frontmatter.name === "string"
-          ? frontmatter.name
-          : "",
+      typeof frontmatter.description === "string" ? frontmatter.description : "",
     file: `${name}.md`,
     mcp_tools: parseMcpTools(frontmatter.mcp_tools),
   };
@@ -68,16 +70,18 @@ export function listAgents(): AgentMeta[] {
   const agentsDir = getAgentsDir();
 
   if (!fs.existsSync(agentsDir)) {
-    throw new Error(
-      `AGENTS_DIR_NOT_FOUND: le dossier ${agentsDir} n'existe pas`
+    throw new ToolError(
+      "AGENTS_DIR_NOT_FOUND",
+      `le dossier ${agentsDir} n'existe pas`
     );
   }
 
   const files = fs.readdirSync(agentsDir).filter((f) => f.endsWith(".md"));
 
   if (files.length === 0) {
-    throw new Error(
-      `AGENTS_DIR_EMPTY: le dossier ${agentsDir} contient zéro fichier .md`
+    throw new ToolError(
+      "AGENTS_DIR_EMPTY",
+      `le dossier ${agentsDir} contient zéro fichier .md`
     );
   }
 
