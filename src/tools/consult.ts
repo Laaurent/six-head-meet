@@ -55,6 +55,7 @@ export async function handleConsult(input: ConsultInput): Promise<ToolResult> {
       mcpConfigPath = undefined;
     }
     spawnResult = await spawnClaude(
+      agent_name,
       systemPrompt,
       question,
       mcpConfigPath,
