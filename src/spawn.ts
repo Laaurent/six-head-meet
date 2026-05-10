@@ -23,8 +23,6 @@ export async function spawnClaude(
   const args: string[] = [
     "--output-format", "json",
     "--append-system-prompt", systemPrompt,
-    "--env", `AGENT_CONSULT_DEPTH=${getCurrentDepth() + 1}`,
-    "--env", `AGENT_CONSULT_MAX_DEPTH=${getMaxDepth()}`,
   ];
 
   if (mcpConfigPath) {
@@ -33,13 +31,22 @@ export async function spawnClaude(
 
   args.push("-p", question);
 
+  // Les vars de garde-fou sont propagées via l'env du child process,
+  // pas via un flag CLI (claude -p n'a pas de --env). Elles sont héritées
+  // par les MCP servers du sub-process via l'inheritance standard de stdio.
+  const childEnv = {
+    ...process.env,
+    AGENT_CONSULT_DEPTH: String(getCurrentDepth() + 1),
+    AGENT_CONSULT_MAX_DEPTH: String(getMaxDepth()),
+  };
+
   return new Promise<SpawnResult>((resolve) => {
     let child: ReturnType<typeof spawn>;
 
     try {
       child = spawn("claude", args, {
         stdio: ["ignore", "pipe", "pipe"],
-        env: { ...process.env },
+        env: childEnv,
       });
     } catch (err) {
       resolve({
