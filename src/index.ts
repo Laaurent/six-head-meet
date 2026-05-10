@@ -10,18 +10,16 @@ const server = new McpServer({
   version: "0.1.0",
 });
 
-// Tool: list_agents — pas de paramètres
 server.tool(
   "list_agents",
-  "Liste les agents disponibles dans AGENTS_DIR. Retourne nom, description, mcp_tools déclarés et chemin du fichier .md. Utiliser avant consult() pour vérifier qu'un agent existe et connaître ses capacités MCP.",
+  "Liste les agents six-head disponibles avec leur rôle et leurs capacités. Appeler avant `consult` si le nom de l'agent ou son périmètre est incertain.",
   {},
   () => handleListAgents()
 );
 
-// Tool: consult
 server.tool(
   "consult",
-  "Consulte un agent six-head et retourne sa réponse. Synchrone et bloquant. L'agent est identifié par son nom de fichier dans AGENTS_DIR (sans extension). Exemple : 'hugo', 'frank'. Utiliser list_agents() pour découvrir les agents disponibles.",
+  "Consulte un agent six-head (expert spécialisé) et retourne sa réponse texte. Latence 30-120s. La réponse est du texte uniquement — l'agent ne peut pas exécuter de tools côté appelant. À utiliser quand la question demande l'expertise d'un rôle (archi, stratégie, review) ; pour de la recherche factuelle ou du code direct, répondre sans consult. Identifier l'agent par le nom retourné par `list_agents`.",
   {
     agent_name: z
       .string()
