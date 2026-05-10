@@ -7,7 +7,8 @@ export type ToolErrorCode =
   | "DEPTH_EXCEEDED"
   | "SPAWN_ERROR"
   | "SPAWN_TIMEOUT"
-  | "SPAWN_PARSE_ERROR";
+  | "SPAWN_PARSE_ERROR"
+  | "PATH_ESCAPE";
 
 export class ToolError extends Error {
   constructor(public readonly code: ToolErrorCode, message: string) {
@@ -37,4 +38,6 @@ export const ACTION_HINTS: Record<ToolErrorCode, string> = {
     "relancer avec un timeout_ms plus élevé, ou simplifier la question.",
   SPAWN_PARSE_ERROR:
     "retry possible — sortie inattendue du sub-process claude.",
+  PATH_ESCAPE:
+    "abandonner — nom d'agent invalide tentant une sortie du dossier AGENTS_DIR.",
 };

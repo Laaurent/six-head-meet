@@ -24,6 +24,14 @@ export function loadAgent(name: string): LoadedAgent {
   const agentsDir = getAgentsDir();
   const filePath = path.join(agentsDir, `${name}.md`);
 
+  // Défense en profondeur contre le path traversal : on vérifie que le chemin
+  // résolu reste bien dans agentsDir, même après normalisation OS.
+  const resolved = path.resolve(filePath);
+  const baseResolved = path.resolve(agentsDir) + path.sep;
+  if (!resolved.startsWith(baseResolved)) {
+    throw new ToolError("PATH_ESCAPE", `PATH_ESCAPE: invalid agent name`);
+  }
+
   if (!fs.existsSync(agentsDir)) {
     throw new ToolError(
       "AGENT_NOT_FOUND",
