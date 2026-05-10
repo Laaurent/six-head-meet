@@ -13,6 +13,7 @@ interface ClaudeJsonOutput {
 }
 
 export async function spawnClaude(
+  agentName: string,
   systemPrompt: string,
   question: string,
   mcpConfigPath: string | undefined,
@@ -44,8 +45,11 @@ export async function spawnClaude(
   // Les vars de garde-fou sont propagées via l'env du child process,
   // pas via un flag CLI (claude -p n'a pas de --env). Elles sont héritées
   // par les MCP servers du sub-process via l'inheritance standard de stdio.
+  // AGENT_NAME identifie le sub-process comme étant l'agent cible : si cet
+  // agent appelle à son tour `consult`, le log B → C portera from_agent=B.
   const childEnv = {
     ...process.env,
+    AGENT_NAME: agentName,
     AGENT_CONSULT_DEPTH: String(getCurrentDepth() + 1),
     AGENT_CONSULT_MAX_DEPTH: String(getMaxDepth()),
   };
