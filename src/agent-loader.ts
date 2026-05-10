@@ -17,6 +17,14 @@ function parseMcpTools(raw: unknown): string[] {
   return raw.filter((item): item is string => typeof item === "string");
 }
 
+function parseTools(raw: unknown): string[] {
+  if (typeof raw !== "string") return [];
+  return raw
+    .split(",")
+    .map((t) => t.trim())
+    .filter((t) => t.length > 0);
+}
+
 export function loadAgent(name: string): LoadedAgent {
   // B5: défense en profondeur — valide le nom même si l'appelant l'a déjà fait
   validateAgentName(name);
@@ -66,6 +74,7 @@ export function loadAgent(name: string): LoadedAgent {
       typeof frontmatter.description === "string" ? frontmatter.description : "",
     file: `${name}.md`,
     mcp_tools: parseMcpTools(frontmatter.mcp_tools),
+    tools: parseTools(frontmatter.tools),
   };
 
   // Le body (hors frontmatter) sert de system prompt
@@ -107,6 +116,7 @@ export function listAgents(): AgentMeta[] {
         description: "",
         file,
         mcp_tools: [],
+        tools: [],
       });
     }
   }

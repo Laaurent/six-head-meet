@@ -3,6 +3,7 @@ export interface AgentMeta {
   description: string;
   file: string;
   mcp_tools: string[];
+  tools: string[];
 }
 
 export interface LoadedAgent {
@@ -47,4 +48,5 @@ export interface LogEntry {
   status: LogStatus;
   question?: string;
   answer?: string;
+  allowed_tools?: string[];
 }
