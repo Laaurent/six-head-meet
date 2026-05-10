@@ -41,6 +41,11 @@ export function logConsultation(entry: LogEntry): void {
     status: entry.status,
   };
 
+  // allowed_tools est toujours loggé (auditabilité sécurité, pas conditionné à LOG_BODIES)
+  if (entry.allowed_tools !== undefined) {
+    record.allowed_tools = entry.allowed_tools;
+  }
+
   if (logBodies) {
     if (entry.question !== undefined) record.question = entry.question;
     if (entry.answer !== undefined) record.answer = entry.answer;

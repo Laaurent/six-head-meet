@@ -16,7 +16,9 @@ export async function spawnClaude(
   systemPrompt: string,
   question: string,
   mcpConfigPath: string | undefined,
-  timeoutMs: number
+  timeoutMs: number,
+  allowedTools: string[],
+  disallowedTools: string[]
 ): Promise<SpawnResult> {
   const startTime = Date.now();
 
@@ -27,6 +29,14 @@ export async function spawnClaude(
 
   if (mcpConfigPath) {
     args.push("--mcp-config", mcpConfigPath);
+  }
+
+  if (allowedTools.length > 0) {
+    args.push("--allowed-tools", allowedTools.join(" "));
+  }
+
+  if (disallowedTools.length > 0) {
+    args.push("--disallowed-tools", disallowedTools.join(" "));
   }
 
   args.push("-p", question);

@@ -6,6 +6,7 @@ import { spawnClaude } from "../spawn.js";
 import { logConsultation, makeLogEntry } from "../logger.js";
 import { getDefaultTimeoutMs, getFromAgent, getWorkspaceRoot } from "../config.js";
 import { errorResult, successResult, type ToolResult } from "./result.js";
+import { buildAllowedTools, buildDisallowedTools } from "../tools-policy.js";
 
 export interface ConsultInput {
   agent_name: string;
@@ -27,12 +28,15 @@ export async function handleConsult(input: ConsultInput): Promise<ToolResult> {
   // erreurs sont laissées remonter (vrai bug).
   let systemPrompt: string;
   let mcpTools: string[];
+  let allowedTools: string[];
+  const disallowedTools = buildDisallowedTools();
   try {
     validateAgentName(agent_name);
     checkDepth();
     const loaded = loadAgent(agent_name);
     systemPrompt = loaded.systemPrompt;
     mcpTools = loaded.meta.mcp_tools;
+    allowedTools = buildAllowedTools(loaded.meta.tools);
   } catch (err) {
     if (err instanceof ToolError) {
       return errorResult(err.code, err.message);
@@ -50,7 +54,14 @@ export async function handleConsult(input: ConsultInput): Promise<ToolResult> {
       // Non-bloquant : spawn sans config MCP
       mcpConfigPath = undefined;
     }
-    spawnResult = await spawnClaude(systemPrompt, question, mcpConfigPath, timeoutMs);
+    spawnResult = await spawnClaude(
+      systemPrompt,
+      question,
+      mcpConfigPath,
+      timeoutMs,
+      allowedTools,
+      disallowedTools
+    );
   } finally {
     cleanupMcpConfigFile(mcpConfigPath);
   }
@@ -73,6 +84,7 @@ export async function handleConsult(input: ConsultInput): Promise<ToolResult> {
       // Toujours passer question + answer : c'est logger.ts qui décide de les écrire
       question,
       answer: answerText,
+      allowed_tools: allowedTools,
     })
   );
 
