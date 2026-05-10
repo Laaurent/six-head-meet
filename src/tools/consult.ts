@@ -77,32 +77,40 @@ export async function handleConsult(input: ConsultInput): Promise<ToolResult> {
     return errorResult(msg);
   }
 
-  // 4. Construire la config MCP du sub-process
+  // 4 + 5. Construire config MCP + spawner — cleanup garantie dans le finally
   let mcpConfigPath: string | undefined;
+  let spawnResult: Awaited<ReturnType<typeof spawnClaude>> | undefined;
   try {
-    mcpConfigPath = await buildSubProcessMcpConfig(mcpTools, WORKSPACE_ROOT);
-  } catch {
-    mcpConfigPath = undefined;
-  }
-
-  // 5. Spawner claude -p
-  let spawnResult: Awaited<ReturnType<typeof spawnClaude>>;
-  try {
+    try {
+      mcpConfigPath = await buildSubProcessMcpConfig(mcpTools, WORKSPACE_ROOT);
+    } catch {
+      // Non-bloquant : spawn sans config MCP
+      mcpConfigPath = undefined;
+    }
     spawnResult = await spawnClaude(systemPrompt, question, mcpConfigPath, timeoutMs);
-  } catch (err) {
+  } finally {
     cleanupMcpConfigFile(mcpConfigPath);
-    return errorResult(`SPAWN_ERROR: exception inattendue — ${String(err)}`);
   }
-  cleanupMcpConfigFile(mcpConfigPath);
 
-  // 6. Logger
+  // spawnClaude ne throw jamais (Promise interne) — mais TS l'ignore sans assertion
+  if (spawnResult === undefined) {
+    return errorResult("SPAWN_ERROR: spawnClaude n'a pas retourné de résultat");
+  }
+
+  // 6. Logger — B2: décision LOG_BODIES déléguée entièrement à logger.ts
+  const answerText =
+    spawnResult.status === "success" ? spawnResult.result : "";
+  const questionSummary =
+    question.length > 120 ? question.slice(0, 120) + "..." : question;
+  const answerSummary =
+    answerText.length > 120 ? answerText.slice(0, 120) + "..." : answerText;
+
   logConsultation(
     makeLogEntry({
       from_agent: FROM_AGENT,
       to_agent: agent_name,
-      question_summary: question,
-      answer_summary:
-        spawnResult.status === "success" ? spawnResult.result : "",
+      question_summary: questionSummary,
+      answer_summary: answerSummary,
       tokens_in:
         spawnResult.status === "success" ? spawnResult.tokensIn : 0,
       tokens_out:
@@ -110,13 +118,9 @@ export async function handleConsult(input: ConsultInput): Promise<ToolResult> {
       duration_ms: spawnResult.durationMs,
       depth,
       status: spawnResult.status,
-      ...(process.env.AGENT_CONSULT_LOG_BODIES === "true"
-        ? {
-            question,
-            answer:
-              spawnResult.status === "success" ? spawnResult.result : "",
-          }
-        : {}),
+      // Toujours passer question + answer : c'est logger.ts qui décide de les écrire
+      question,
+      answer: answerText,
     })
   );
 
