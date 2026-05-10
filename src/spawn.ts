@@ -86,6 +86,17 @@ export async function spawnClaude(
         return;
       }
 
+      // Exit code 124 = timeout POSIX (ex: claude CLI qui gère son propre timeout)
+      if (code === 124) {
+        resolve({
+          status: "timeout",
+          errorCode: "SPAWN_TIMEOUT",
+          errorMessage: `claude exit 124 (timeout interne)`,
+          durationMs,
+        });
+        return;
+      }
+
       if (code !== 0) {
         resolve({
           status: "spawn_error",
