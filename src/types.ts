@@ -3,6 +3,7 @@ export interface AgentMeta {
   description: string;
   file: string;
   mcp_tools: string[];
+  tools: string[];
 }
 
 export interface LoadedAgent {
@@ -20,7 +21,7 @@ export interface SpawnSuccess {
 
 export interface SpawnFailure {
   status: "timeout" | "spawn_error" | "parse_error" | "depth_exceeded";
-  errorCode: string;
+  errorCode: "SPAWN_ERROR" | "SPAWN_TIMEOUT" | "SPAWN_PARSE_ERROR";
   errorMessage: string;
   durationMs: number;
 }
@@ -47,4 +48,5 @@ export interface LogEntry {
   status: LogStatus;
   question?: string;
   answer?: string;
+  allowed_tools?: string[];
 }

@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "six-head-meet": {
+      "command": "node",
+      "args": ["/absolute/path/to/six-head-meet/dist/index.js"],
+      "env": {
+        "AGENTS_DIR": "/absolute/path/to/six-head-meet/examples/agents",
+        "WORKSPACE_ROOT": "/absolute/path/to/your/workspace",
+        "AGENT_CONSULT_MAX_DEPTH": "3"
+      }
+    }
+  }
+}
