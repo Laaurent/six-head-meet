@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
 import type { AgentMeta, LoadedAgent } from "./types.js";
+import { validateAgentName } from "./guards.js";
 
 function getAgentsDir(): string {
   return (
@@ -16,6 +17,9 @@ function parseMcpTools(raw: unknown): string[] {
 }
 
 export function loadAgent(name: string): LoadedAgent {
+  // B5: défense en profondeur — valide le nom même si l'appelant l'a déjà fait
+  validateAgentName(name);
+
   const agentsDir = getAgentsDir();
   const filePath = path.join(agentsDir, `${name}.md`);
 
