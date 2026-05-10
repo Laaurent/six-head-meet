@@ -18,11 +18,13 @@ function parseMcpTools(raw: unknown): string[] {
 }
 
 function parseTools(raw: unknown): string[] {
-  if (typeof raw !== "string") return [];
-  return raw
-    .split(",")
-    .map((t) => t.trim())
-    .filter((t) => t.length > 0);
+  if (typeof raw === "string") {
+    return raw.split(",").map((t) => t.trim()).filter((t) => t.length > 0);
+  }
+  if (Array.isArray(raw)) {
+    return raw.filter((item): item is string => typeof item === "string");
+  }
+  return [];
 }
 
 export function loadAgent(name: string): LoadedAgent {
