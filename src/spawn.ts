@@ -32,11 +32,11 @@ export async function spawnClaude(
   }
 
   if (allowedTools.length > 0) {
-    args.push("--allowed-tools", allowedTools.join(" "));
+    args.push("--allowed-tools", ...allowedTools);
   }
 
   if (disallowedTools.length > 0) {
-    args.push("--disallowed-tools", disallowedTools.join(" "));
+    args.push("--disallowed-tools", ...disallowedTools);
   }
 
   args.push("-p", question);
