@@ -126,13 +126,31 @@ No parameters.
 
 Consults an agent and returns its text response. Spawns a `claude` sub-process.
 
+Input follows the **handoff Request schema** — if `<WORKSPACE_ROOT>/.claude/_format/handoff.schema.json` is present, the assembled Request is validated via Ajv (draft 2020-12). If the schema is absent, the server runs in degraded mode (Zod-level checks only).
+
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `agent_name` | string | yes | Agent filename without `.md`. Must match `^[a-z][a-z0-9-]{0,31}$`. |
-| `question` | string | yes | Question or task. Max 32 000 chars. Include all necessary context — the agent has no access to the current session. |
+| `to_agent` | string | yes | Agent filename without `.md`. Must match `^[a-z][a-z0-9-]{0,31}$`. |
+| `task` | string | yes | Closed question or precise task. 5–500 chars. |
+| `constraints` | string[] | no | Optional format/length expectations (e.g. `["≤ 3 lignes", "OK/KO + raison"]`). |
+| `prior_state.context_summary` | string | no | Concise context summary, ≤ 800 chars. **Not a history dump.** |
+| `prior_state.refs` | string[] | no | File paths or URLs the consulted agent should read lazily. |
 | `timeout_ms` | number | no | Timeout in ms. Range: 5 000–600 000. Defaults to `AGENT_CONSULT_TIMEOUT_MS`. |
 
+> **Do not pass `from_agent`.** It is required by the schema but filled server-side from the calling sub-process env (`AGENT_NAME`) for anti-spoofing.
+
+Return value : the consulted agent's text response (mapped from the spawn `success`/`failure` to a handoff Response `{ result, status, tokens_used }`). On any failure (timeout, depth, schema, spawn), the tool returns an error result with one of `REQUEST_INVALID`, `AGENT_NOT_FOUND`, `DEPTH_EXCEEDED`, `SPAWN_TIMEOUT`, `SPAWN_ERROR`, `SPAWN_PARSE_ERROR`, `INVALID_AGENT_NAME`, `PATH_ESCAPE`, `AGENT_PARSE_ERROR`.
+
 Latency: 30–120 s per call depending on the model and question complexity.
+
+### MAST failure-mode tagging in logs
+
+Each JSONL log entry includes a `mast_code` field (nullable). Currently surveyed:
+
+- `FM-1.5` Termination issues — emitted on `timeout` or `depth_exceeded`.
+- `FM-2.3` Information leakage — emitted when `prior_state.context_summary` > 800 chars.
+
+See `.claude/_format/FAILURE_MODES.md` (caller's workspace) for the broader MAST taxonomy.
 
 ---
 

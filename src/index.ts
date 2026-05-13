@@ -24,7 +24,7 @@ if (!process.env.WORKSPACE_ROOT) {
 
 const server = new McpServer({
   name: "six-head-meet",
-  version: "0.1.0",
+  version: "0.2.0",
 });
 
 server.tool(
@@ -36,20 +36,51 @@ server.tool(
 
 server.tool(
   "consult",
-  "Consult an agent defined in AGENTS_DIR and return its text response. Spawns a claude sub-process. Latency: 30-120s. The response is text only — the agent cannot execute tools on the caller side. Use when the question requires the expertise of a specific role; for factual lookups or direct code, answer without consulting. Identify the agent by the name returned by `list_agents`.",
+  [
+    "Consult an agent defined in AGENTS_DIR and return its text response.",
+    "Spawns a claude sub-process. Latency: 30-120s.",
+    "Input MUST follow the handoff Request schema (see .claude/_format/handoff.schema.json, $defs.request).",
+    "DO NOT pass `from_agent` — it is injected server-side from the calling sub-process env (anti-spoofing).",
+    "Fields: `to_agent` (required, agent name), `task` (required, 5-500 chars, closed question or instruction), `constraints` (optional, format/length expectations), `prior_state` (optional, `context_summary` ≤ 800 chars + `refs` array).",
+    "Use when the question requires the expertise of a specific role; for factual lookups or direct code, answer without consulting. Identify the agent by the name returned by `list_agents`.",
+  ].join(" "),
   {
-    agent_name: z
+    to_agent: z
       .string()
       .regex(/^[a-z][a-z0-9-]{0,31}$/)
       .describe(
-        "Agent name to consult (filename without extension in AGENTS_DIR)."
+        "Agent name to consult (filename without extension in AGENTS_DIR). Matches $defs.request.to_agent."
       ),
-    question: z
+    task: z
       .string()
-      .max(32000)
+      .min(5)
+      .max(500)
       .describe(
-        "Question or task to submit to the agent. Include all necessary context — the agent has no access to the current session."
+        "Closed question or precise task (5-500 chars). Matches $defs.request.task. Pas de prose ouverte."
       ),
+    constraints: z
+      .array(z.string())
+      .optional()
+      .describe(
+        "Optional format/length constraints (ex: 'réponse ≤ 3 lignes', 'OK/KO + raison')."
+      ),
+    prior_state: z
+      .object({
+        context_summary: z
+          .string()
+          .max(800)
+          .optional()
+          .describe(
+            "Concise context summary (≤ 800 chars). Pas de dump d'historique."
+          ),
+        refs: z
+          .array(z.string())
+          .optional()
+          .describe(
+            "File paths or URLs the consulted agent should read lazily — not their content."
+          ),
+      })
+      .optional(),
     timeout_ms: z
       .number()
       .int()

@@ -8,7 +8,8 @@ export type ToolErrorCode =
   | "SPAWN_ERROR"
   | "SPAWN_TIMEOUT"
   | "SPAWN_PARSE_ERROR"
-  | "PATH_ESCAPE";
+  | "PATH_ESCAPE"
+  | "REQUEST_INVALID";
 
 export class ToolError extends Error {
   constructor(public readonly code: ToolErrorCode, message: string) {
@@ -40,4 +41,6 @@ export const ACTION_HINTS: Record<ToolErrorCode, string> = {
     "retry possible — sortie inattendue du sub-process claude.",
   PATH_ESCAPE:
     "abandonner — nom d'agent invalide tentant une sortie du dossier AGENTS_DIR.",
+  REQUEST_INVALID:
+    "corriger le payload selon handoff.schema.json ($defs.request : task 5-500 chars, prior_state.context_summary ≤ 800 chars, etc.) puis relancer.",
 };
